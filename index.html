@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Restaurant Billing</title>
+    <link rel="stylesheet" href="styles.css" />
+    <!-- QRCode library -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <div class="brand">
+            <h1 id="shopNameDisplay">My Restaurant</h1>
+            <p id="shopMeta" class="muted"></p>
+        </div>
+        <div class="header-actions">
+            <button id="btnManageMenu" class="btn">Manage Menu</button>
+            <button id="btnReports" class="btn">Reports</button>
+            <button id="btnSettings" class="btn">Settings</button>
+        </div>
+    </header>
+
+    <main class="layout">
+        <section class="menu-panel">
+            <div class="menu-toolbar">
+                <input type="text" id="menuSearch" placeholder="Search menu…" aria-label="Search menu" />
+                <label class="toggle">
+                    <input type="checkbox" id="showUnavailable" />
+                    <span>Show unavailable</span>
+                </label>
+            </div>
+            <div id="menuGrid" class="menu-grid" aria-live="polite"></div>
+        </section>
+
+        <aside class="cart-panel">
+            <h2>Cart</h2>
+            <div id="cartItems" class="cart-items" aria-live="polite"></div>
+            <div class="totals">
+                <div class="row"><span>Subtotal</span><span id="subtotal">₹0.00</span></div>
+                <div class="row"><span>Tax (<span id="taxRateLabel">0</span>%)</span><span id="tax">₹0.00</span></div>
+                <div class="row total"><span>Total</span><span id="total">₹0.00</span></div>
+            </div>
+            <div class="cart-actions">
+                <button id="btnPay" class="btn primary">Pay Now</button>
+                <button id="btnPrint" class="btn">Print Bill</button>
+                <button id="btnClearCart" class="btn danger">Clear Cart</button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Pay Modal -->
+    <dialog id="payModal" class="modal">
+        <form method="dialog" class="modal-card" id="payForm">
+            <header>
+                <h3>Scan & Pay</h3>
+                <button class="icon-btn" value="close" aria-label="Close">✕</button>
+            </header>
+            <section>
+                <div class="qr-wrap">
+                    <div id="qrContainer"></div>
+                </div>
+                <div class="pay-details">
+                    <div><strong>Amount:</strong> <span id="payAmount">₹0.00</span></div>
+                    <div><strong>To:</strong> <span id="payTo">-</span></div>
+                </div>
+            </section>
+            <footer>
+                <button id="btnConfirmPaid" class="btn primary" value="confirm">Payment Received</button>
+                <button class="btn" value="close">Close</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <!-- Manage Menu Modal -->
+    <dialog id="menuModal" class="modal">
+        <form method="dialog" class="modal-card" id="menuForm">
+            <header>
+                <h3>Manage Menu</h3>
+                <button class="icon-btn" value="close" aria-label="Close">✕</button>
+            </header>
+            <section class="form-grid">
+                <input type="hidden" id="menuItemId" />
+                <label>
+                    <span>Name</span>
+                    <input id="menuItemName" type="text" required />
+                </label>
+                <label>
+                    <span>Price (₹)</span>
+                    <input id="menuItemPrice" type="number" min="0" step="0.01" required />
+                </label>
+                <label class="grid-span">
+                    <span>Image URL</span>
+                    <input id="menuItemImage" type="url" placeholder="https://…" />
+                </label>
+                <label class="toggle">
+                    <input id="menuItemAvailable" type="checkbox" checked />
+                    <span>Available</span>
+                </label>
+                <div class="actions">
+                    <button id="btnSaveMenuItem" class="btn primary" value="save">Save</button>
+                    <button id="btnResetMenuForm" class="btn" value="reset" type="reset">Reset</button>
+                </div>
+            </section>
+            <section>
+                <table class="table" id="menuTable" aria-label="Menu items table">
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>Name</th>
+                            <th>Price</th>
+                            <th>Available</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+            <footer>
+                <button class="btn" value="close">Close</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <!-- Settings Modal -->
+    <dialog id="settingsModal" class="modal">
+        <form method="dialog" class="modal-card" id="settingsForm">
+            <header>
+                <h3>Settings</h3>
+                <button class="icon-btn" value="close" aria-label="Close">✕</button>
+            </header>
+            <section class="form-grid">
+                <label>
+                    <span>Shop Name</span>
+                    <input id="shopName" type="text" required />
+                </label>
+                <label class="grid-span">
+                    <span>Address</span>
+                    <input id="shopAddress" type="text" />
+                </label>
+                <label>
+                    <span>Phone</span>
+                    <input id="shopPhone" type="tel" />
+                </label>
+                <label>
+                    <span>Tax Rate (%)</span>
+                    <input id="taxRate" type="number" min="0" max="100" step="0.1" required />
+                </label>
+                <label class="grid-span">
+                    <span>UPI ID (pa)</span>
+                    <input id="upiId" type="text" placeholder="name@bank" required />
+                </label>
+                <div class="actions">
+                    <button id="btnSaveSettings" class="btn primary" value="save">Save</button>
+                </div>
+            </section>
+            <footer>
+                <button class="btn" value="close">Close</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <!-- Reports Modal -->
+    <dialog id="reportsModal" class="modal">
+        <form method="dialog" class="modal-card" id="reportsForm">
+            <header>
+                <h3>Monthly Sales Report</h3>
+                <button class="icon-btn" value="close" aria-label="Close">✕</button>
+            </header>
+            <section>
+                <div class="reports-toolbar">
+                    <label>
+                        <span>Month</span>
+                        <input id="reportMonth" type="month" />
+                    </label>
+                    <div class="spacer"></div>
+                    <button id="btnExportCSV" type="button" class="btn">Export CSV</button>
+                </div>
+                <div class="kpis">
+                    <div class="kpi"><div class="kpi-label">Gross</div><div id="kpiGross" class="kpi-value">₹0.00</div></div>
+                    <div class="kpi"><div class="kpi-label">Tax</div><div id="kpiTax" class="kpi-value">₹0.00</div></div>
+                    <div class="kpi"><div class="kpi-label">Net</div><div id="kpiNet" class="kpi-value">₹0.00</div></div>
+                    <div class="kpi"><div class="kpi-label">Avg Ticket</div><div id="kpiAvg" class="kpi-value">₹0.00</div></div>
+                </div>
+                <table class="table" id="salesTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Invoice</th>
+                            <th>Items</th>
+                            <th>Subtotal</th>
+                            <th>Tax</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+            <footer>
+                <button class="btn" value="close">Close</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <!-- Print Area -->
+    <section id="printArea" class="print-area">
+        <div class="receipt">
+            <h2 id="printShopName">My Restaurant</h2>
+            <div id="printShopMeta" class="muted"></div>
+            <hr />
+            <div id="printInvoiceMeta" class="muted"></div>
+            <table class="receipt-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="printItems"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3">Subtotal</td>
+                        <td id="printSubtotal">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">Tax</td>
+                        <td id="printTax">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3"><strong>Total</strong></td>
+                        <td id="printTotal"><strong>₹0.00</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+            <p class="center">Thank you! Visit again.</p>
+        </div>
+    </section>
+
+    <script src="app.js"></script>
+    <script>
+    // Keep dialogs from submitting forms and closing unexpectedly on Enter in inputs
+    document.querySelectorAll('dialog form').forEach(f => {
+        f.addEventListener('submit', e => e.preventDefault());
+    });
+    </script>
+    </body>
+    </html>
+
+
